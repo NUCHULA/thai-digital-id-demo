@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Thai Digital ID — Demo</title>
+  <style>
+    :root {
+      --blue: #1a56db;
+      --blue-dark: #1e40af;
+      --dark: #1e293b;
+      --light: #f8fafc;
+      --gray: #64748b;
+      --green: #059669;
+      --teal: #0d9488;
+      --teal-dark: #0f766e;
+      --orange: #d97706;
+      --red: #dc2626;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--light);
+      min-height: 100vh;
+      color: var(--dark);
+    }
+    .header {
+      background: linear-gradient(135deg, #1a365d, #2d3748);
+      color: white;
+      padding: 1.5rem 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .header h1 { font-size: 1.2rem; font-weight: 600; }
+    .header .mode {
+      background: rgba(255,255,255,0.15);
+      padding: 4px 12px;
+      border-radius: 99px;
+      font-size: 0.8rem;
+    }
+    .container {
+      max-width: 640px;
+      margin: 2rem auto;
+      padding: 0 1rem;
+    }
+
+    /* Login card */
+    .login-card {
+      background: white;
+      border-radius: 16px;
+      padding: 3rem 2rem;
+      text-align: center;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.06);
+    }
+    .login-card h2 {
+      font-size: 1.5rem;
+      margin-bottom: 0.5rem;
+    }
+    .login-card p {
+      color: var(--gray);
+      margin-bottom: 2rem;
+      font-size: 0.95rem;
+    }
+    .login-buttons {
+      display: flex;
+      flex-direction: column;
+      gap: 0.8rem;
+      align-items: center;
+    }
+    .login-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 0.9rem 2rem;
+      color: white;
+      border: none;
+      border-radius: 12px;
+      font-size: 1.05rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background 0.2s, transform 0.1s;
+      width: 280px;
+      justify-content: center;
+    }
+    .login-btn:hover { transform: translateY(-1px); }
+    .login-btn svg { width: 20px; height: 20px; }
+    .btn-dga { background: var(--blue); }
+    .btn-dga:hover { background: var(--blue-dark); }
+    .btn-thaid { background: var(--teal); }
+    .btn-thaid:hover { background: var(--teal-dark); }
+
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      color: #94a3b8;
+      font-size: 0.8rem;
+      width: 280px;
+    }
+    .divider::before, .divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: #e2e8f0;
+    }
+
+    /* ThaID QR Section */
+    .thaid-section {
+      display: none;
+      margin-top: 1.5rem;
+      text-align: center;
+    }
+    .thaid-section.show { display: block; }
+
+    .qr-container {
+      background: white;
+      border: 2px dashed #cbd5e1;
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin: 1rem auto;
+      max-width: 320px;
+    }
+    .qr-container.active {
+      border-color: var(--teal);
+      border-style: solid;
+    }
+    .qr-label {
+      font-size: 0.85rem;
+      color: var(--gray);
+      margin-bottom: 0.5rem;
+    }
+    .qr-code {
+      background: #f1f5f9;
+      border-radius: 8px;
+      padding: 1rem;
+      font-family: monospace;
+      font-size: 0.7rem;
+      word-break: break-all;
+      color: var(--dark);
+      margin-bottom: 0.5rem;
+    }
+    .qr-status {
+      margin-top: 0.8rem;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+    .qr-status.pending { color: var(--orange); }
+    .qr-status.approved { color: var(--green); }
+    .qr-status.expired { color: var(--red); }
+
+    .polling-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.8rem;
+      color: var(--gray);
+      margin-top: 0.5rem;
+    }
+    .pulse {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--orange);
+      animation: pulse 1.5s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    .mock-approve-btn {
+      margin-top: 1rem;
+      padding: 0.7rem 1.5rem;
+      background: var(--green);
+      color: white;
+      border: 2px dashed rgba(255,255,255,0.5);
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 600;
+      transition: all 0.2s;
+    }
+    .mock-approve-btn:hover { background: #047857; }
+    .mock-approve-label {
+      font-size: 0.7rem;
+      color: var(--gray);
+      margin-top: 0.3rem;
+      font-style: italic;
+    }
+
+    /* Profile card */
+    .profile-card {
+      background: white;
+      border-radius: 16px;
+      padding: 2rem;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.06);
+    }
+    .profile-header {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+      padding-bottom: 1.5rem;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .avatar {
+      width: 56px; height: 56px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      color: white; font-size: 1.4rem; font-weight: 700;
+    }
+    .avatar-dga { background: var(--blue); }
+    .avatar-thaid { background: var(--teal); }
+    .profile-name { font-size: 1.25rem; font-weight: 600; }
+    .profile-name-th { color: var(--gray); font-size: 0.9rem; }
+    .ial-badge {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 99px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      margin-top: 4px;
+    }
+    .ial-high { background: #dcfce7; color: #166534; }
+    .ial-medium { background: #fef9c3; color: #854d0e; }
+    .provider-badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 99px;
+      font-size: 0.65rem;
+      font-weight: 700;
+      margin-left: 6px;
+      text-transform: uppercase;
+    }
+    .provider-dga { background: #dbeafe; color: #1e40af; }
+    .provider-thaid { background: #ccfbf1; color: #0f766e; }
+
+    .claims-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.8rem;
+      margin-bottom: 1.5rem;
+    }
+    .claim {
+      background: var(--light);
+      padding: 0.8rem;
+      border-radius: 8px;
+    }
+    .claim-label { font-size: 0.75rem; color: var(--gray); text-transform: uppercase; letter-spacing: 0.05em; }
+    .claim-value { font-size: 0.95rem; font-weight: 500; margin-top: 2px; word-break: break-all; }
+
+    /* Token section */
+    .token-section {
+      margin-top: 1.5rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid #e2e8f0;
+    }
+    .token-toggle {
+      background: none;
+      border: 1px solid #cbd5e1;
+      padding: 0.5rem 1rem;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      color: var(--gray);
+      transition: all 0.2s;
+    }
+    .token-toggle:hover { background: var(--light); color: var(--dark); }
+    .token-content {
+      display: none;
+      margin-top: 1rem;
+    }
+    .token-content.show { display: block; }
+    .token-box {
+      background: #1e293b;
+      color: #e2e8f0;
+      padding: 1rem;
+      border-radius: 8px;
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      font-size: 0.75rem;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-all;
+      margin-top: 0.5rem;
+      max-height: 200px;
+      overflow-y: auto;
+    }
+    .token-label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--gray);
+      margin-top: 0.8rem;
+    }
+
+    .logout-btn {
+      display: inline-block;
+      margin-top: 1.5rem;
+      padding: 0.6rem 1.5rem;
+      background: white;
+      color: var(--red);
+      border: 1px solid var(--red);
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      text-decoration: none;
+      transition: all 0.2s;
+    }
+    .logout-btn:hover { background: #fef2f2; }
+
+    .flow-info {
+      margin-top: 1.5rem;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 8px;
+      padding: 1rem;
+      font-size: 0.8rem;
+      color: #1e40af;
+    }
+    .flow-info h4 { margin-bottom: 0.5rem; }
+    .flow-info ol { padding-left: 1.2rem; }
+    .flow-info li { margin-bottom: 0.2rem; }
+    .flow-info-thaid {
+      background: #f0fdfa;
+      border-color: #99f6e4;
+      color: #0f766e;
+    }
+
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>Thai Digital ID Demo</h1>
+    <span class="mode" id="modeLabel">Loading...</span>
+  </div>
+
+  <div class="container">
+    <!-- Login View -->
+    <div id="loginView">
+      <div class="login-card">
+        <h2>Login with Thai Digital ID</h2>
+        <p>Demo: DGA (OIDC) + ThaID (QR/Biometric)</p>
+
+        <div class="login-buttons">
+          <a href="/auth/login" class="login-btn btn-dga">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/>
+              <polyline points="10 17 15 12 10 7"/>
+              <line x1="15" y1="12" x2="3" y2="12"/>
+            </svg>
+            Login with DGA Digital ID
+          </a>
+
+          <div class="divider">or</div>
+
+          <button class="login-btn btn-thaid" id="thaidLoginBtn" onclick="startThaidLogin()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="3" width="7" height="7"/>
+              <rect x="14" y="3" width="7" height="7"/>
+              <rect x="3" y="14" width="7" height="7"/>
+              <circle cx="17.5" cy="17.5" r="3.5"/>
+            </svg>
+            Login with ThaID
+          </button>
+        </div>
+
+        <!-- ThaID QR Section (appears after clicking ThaID login) -->
+        <div class="thaid-section" id="thaidSection">
+          <div class="qr-container" id="qrContainer">
+            <div class="qr-label">Scan QR with ThaID App</div>
+            <div class="qr-code" id="qrCode">Loading...</div>
+            <div class="qr-status pending" id="qrStatus">Waiting for approval...</div>
+            <div class="polling-indicator" id="pollingIndicator">
+              <span class="pulse"></span>
+              Polling for status...
+            </div>
+          </div>
+
+          <button class="mock-approve-btn" id="mockApproveBtn" onclick="mockApprove()">
+            Approve in ThaID App
+          </button>
+          <div class="mock-approve-label">(Mock: simulates user approving in the ThaID mobile app)</div>
+        </div>
+      </div>
+
+      <div class="flow-info">
+        <h4>DGA: OIDC Authorization Code Flow</h4>
+        <ol>
+          <li>Click "Login with DGA" &rarr; redirect to DGA authorize endpoint</li>
+          <li>User authenticates on DGA (mock form in demo)</li>
+          <li>DGA redirects back with <code>authorization_code</code></li>
+          <li>Server exchanges code for <code>access_token</code> + <code>id_token</code></li>
+          <li>Server verifies <code>id_token</code> signature (RS256 + JWKS)</li>
+          <li>Fetch <code>/userinfo</code> for additional claims</li>
+        </ol>
+      </div>
+
+      <div class="flow-info flow-info-thaid" style="margin-top: 0.8rem;">
+        <h4>ThaID: QR + Polling Flow</h4>
+        <ol>
+          <li>Click "Login with ThaID" &rarr; server generates QR request</li>
+          <li>Display QR code for user to scan with ThaID app</li>
+          <li>Frontend polls server every 2s for approval status</li>
+          <li>User scans QR + biometric verification in ThaID app</li>
+          <li>ThaID server marks request as approved</li>
+          <li>Poll returns <code>approved</code> + session &rarr; show profile</li>
+        </ol>
+      </div>
+    </div>
+
+    <!-- Profile View -->
+    <div id="profileView" class="hidden">
+      <div class="profile-card">
+        <div class="profile-header">
+          <div class="avatar avatar-dga" id="avatar">S</div>
+          <div>
+            <div>
+              <span class="profile-name" id="profileName">-</span>
+              <span class="provider-badge provider-dga" id="providerBadge">DGA</span>
+            </div>
+            <div class="profile-name-th" id="profileNameTh">-</div>
+            <span class="ial-badge" id="ialBadge">IAL -</span>
+          </div>
+        </div>
+
+        <div class="claims-grid" id="claimsGrid"></div>
+
+        <div class="token-section">
+          <button class="token-toggle" id="tokenToggleBtn">Show Token Details</button>
+          <div class="token-content" id="tokenContent">
+            <div class="token-label">ID Token (JWT)</div>
+            <div class="token-box" id="idTokenRaw">-</div>
+            <div class="token-label">ID Token Claims (decoded)</div>
+            <div class="token-box" id="idTokenClaims">-</div>
+            <div class="token-label">UserInfo Response</div>
+            <div class="token-box" id="userInfoBox">-</div>
+          </div>
+        </div>
+
+        <div style="text-align: center">
+          <a class="logout-btn" id="logoutBtn" href="/auth/logout">Logout</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const sessionId = params.get("session");
+    let thaidRequestId = null;
+    let pollInterval = null;
+
+    function createClaimElement(label, value) {
+      const div = document.createElement("div");
+      div.className = "claim";
+
+      const labelEl = document.createElement("div");
+      labelEl.className = "claim-label";
+      labelEl.textContent = label;
+
+      const valueEl = document.createElement("div");
+      valueEl.className = "claim-value";
+      valueEl.textContent = value || "-";
+
+      div.appendChild(labelEl);
+      div.appendChild(valueEl);
+      return div;
+    }
+
+    // ─── ThaID Flow ──────────────────────────────────────
+    async function startThaidLogin() {
+      const section = document.getElementById("thaidSection");
+      section.classList.add("show");
+      document.getElementById("thaidLoginBtn").disabled = true;
+      document.getElementById("thaidLoginBtn").style.opacity = "0.6";
+
+      try {
+        const res = await fetch("/auth/thaid");
+        const data = await res.json();
+        thaidRequestId = data.request_id;
+
+        document.getElementById("qrCode").textContent = data.qr_data;
+        document.getElementById("qrContainer").classList.add("active");
+        document.getElementById("qrStatus").textContent = "Waiting for approval...";
+        document.getElementById("qrStatus").className = "qr-status pending";
+
+        // Start polling
+        startPolling();
+      } catch (err) {
+        document.getElementById("qrCode").textContent = "Error: " + err.message;
+      }
+    }
+
+    function startPolling() {
+      if (pollInterval) clearInterval(pollInterval);
+      pollInterval = setInterval(async () => {
+        if (!thaidRequestId) return;
+        try {
+          const res = await fetch("/auth/thaid/poll/" + encodeURIComponent(thaidRequestId));
+          const data = await res.json();
+
+          if (data.status === "approved") {
+            clearInterval(pollInterval);
+            pollInterval = null;
+            document.getElementById("qrStatus").textContent = "Approved!";
+            document.getElementById("qrStatus").className = "qr-status approved";
+            document.getElementById("pollingIndicator").style.display = "none";
+            document.getElementById("mockApproveBtn").style.display = "none";
+
+            // Redirect with session
+            if (data.session_id) {
+              window.location.href = "/?session=" + encodeURIComponent(data.session_id);
+            }
+          } else if (data.status === "expired") {
+            clearInterval(pollInterval);
+            pollInterval = null;
+            document.getElementById("qrStatus").textContent = "Expired — please try again";
+            document.getElementById("qrStatus").className = "qr-status expired";
+            document.getElementById("pollingIndicator").style.display = "none";
+          }
+        } catch (err) {
+          // Silently retry
+        }
+      }, 2000);
+    }
+
+    async function mockApprove() {
+      if (!thaidRequestId) return;
+      const btn = document.getElementById("mockApproveBtn");
+      btn.textContent = "Approving...";
+      btn.disabled = true;
+
+      try {
+        await fetch("/mock-thaid/approve/" + encodeURIComponent(thaidRequestId), {
+          method: "POST",
+        });
+      } catch (err) {
+        btn.textContent = "Error — try again";
+        btn.disabled = false;
+      }
+    }
+
+    // ─── Session / Profile ───────────────────────────────
+    async function showProfile(sid, provider) {
+      // Clean URL
+      window.history.replaceState({}, "", "/");
+
+      try {
+        const res = await fetch("/auth/session?id=" + encodeURIComponent(sid));
+        const data = await res.json();
+
+        if (!data.authenticated) {
+          document.getElementById("loginView").classList.remove("hidden");
+          document.getElementById("profileView").classList.add("hidden");
+          document.getElementById("modeLabel").textContent = "Session expired";
+          return;
+        }
+
+        // Show profile
+        document.getElementById("loginView").classList.add("hidden");
+        document.getElementById("profileView").classList.remove("hidden");
+
+        const isThaid = provider === "thaid" || (!data.idToken?.raw && data.userInfo?.birthdate);
+        document.getElementById("modeLabel").textContent =
+          isThaid ? "Provider: ThaID" : "Mode: " + (data.mode || "mock");
+
+        const user = data.userInfo;
+
+        // Avatar
+        const avatar = document.getElementById("avatar");
+        const displayName = user.name || user.name_en || user.name_th || "-";
+        avatar.textContent = (user.given_name || displayName || "U")[0];
+        avatar.className = "avatar " + (isThaid ? "avatar-thaid" : "avatar-dga");
+
+        // Name
+        document.getElementById("profileName").textContent = displayName;
+        document.getElementById("profileNameTh").textContent = user.name_th || "";
+
+        // Provider badge
+        const providerBadge = document.getElementById("providerBadge");
+        providerBadge.textContent = isThaid ? "ThaID" : "DGA";
+        providerBadge.className = "provider-badge " + (isThaid ? "provider-thaid" : "provider-dga");
+
+        // IAL badge
+        const ialBadge = document.getElementById("ialBadge");
+        if (user.ial) {
+          ialBadge.textContent = "IAL " + user.ial;
+          ialBadge.className = "ial-badge " + (parseFloat(user.ial) >= 3 ? "ial-high" : "ial-medium");
+          ialBadge.style.display = "";
+        } else if (isThaid) {
+          ialBadge.textContent = "Biometric Verified";
+          ialBadge.className = "ial-badge ial-high";
+          ialBadge.style.display = "";
+        } else {
+          ialBadge.style.display = "none";
+        }
+
+        // Claims grid
+        const grid = document.getElementById("claimsGrid");
+        grid.textContent = "";
+        grid.appendChild(createClaimElement("Subject (sub)", user.sub));
+        if (user.email) grid.appendChild(createClaimElement("Email", user.email));
+        grid.appendChild(createClaimElement("PID", user.pid));
+        if (user.phone_number) grid.appendChild(createClaimElement("Phone", user.phone_number));
+        if (user.birthdate) grid.appendChild(createClaimElement("Birthdate", user.birthdate));
+        if (user.address) grid.appendChild(createClaimElement("Address", user.address));
+        if (user.gender) grid.appendChild(createClaimElement("Gender", user.gender));
+
+        // Tokens
+        if (data.idToken?.raw) {
+          document.getElementById("idTokenRaw").textContent = data.idToken.raw;
+          document.getElementById("idTokenClaims").textContent = JSON.stringify(data.idToken.claims, null, 2);
+        } else {
+          document.getElementById("idTokenRaw").textContent = "(ThaID flow does not use JWT id_token)";
+          document.getElementById("idTokenClaims").textContent = "(N/A for ThaID)";
+        }
+        document.getElementById("userInfoBox").textContent = JSON.stringify(user, null, 2);
+
+        // Logout link
+        document.getElementById("logoutBtn").href = "/auth/logout?session=" + encodeURIComponent(sid);
+
+        // Store session
+        sessionStorage.setItem("dga-session", sid);
+        sessionStorage.setItem("dga-provider", isThaid ? "thaid" : "dga");
+      } catch (err) {
+        console.error("Session fetch failed:", err);
+        document.getElementById("loginView").classList.remove("hidden");
+      }
+    }
+
+    async function init() {
+      if (!sessionId) {
+        document.getElementById("loginView").classList.remove("hidden");
+        document.getElementById("profileView").classList.add("hidden");
+        document.getElementById("modeLabel").textContent = "Not logged in";
+        return;
+      }
+
+      await showProfile(sessionId, null);
+    }
+
+    document.getElementById("tokenToggleBtn").addEventListener("click", function() {
+      const el = document.getElementById("tokenContent");
+      el.classList.toggle("show");
+      this.textContent = el.classList.contains("show") ? "Hide Token Details" : "Show Token Details";
+    });
+
+    // Check stored session on page load (for refreshes)
+    if (!sessionId) {
+      const stored = sessionStorage.getItem("dga-session");
+      if (stored) {
+        window.location.search = "?session=" + stored;
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>

@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Thai Digital ID — Demo</title>
+  <style>
+    :root {
+      --blue: #1a56db; --blue-dark: #1e40af;
+      --teal: #0d9488; --teal-dark: #0f766e;
+      --dark: #1e293b; --light: #f8fafc; --gray: #64748b;
+      --green: #059669; --orange: #d97706; --red: #dc2626;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--light); min-height: 100vh; color: var(--dark); }
+
+    .header { background: linear-gradient(135deg, #1a365d, #2d3748); color: white; padding: 1.5rem 2rem; display: flex; align-items: center; justify-content: space-between; }
+    .header h1 { font-size: 1.2rem; font-weight: 600; }
+    .header .badge { background: rgba(255,255,255,.15); padding: 4px 12px; border-radius: 99px; font-size: .8rem; }
+
+    .container { max-width: 640px; margin: 2rem auto; padding: 0 1rem; }
+
+    .card { background: white; border-radius: 16px; padding: 2.5rem 2rem; text-align: center; box-shadow: 0 4px 24px rgba(0,0,0,.06); }
+    .card h2 { font-size: 1.5rem; margin-bottom: .4rem; }
+    .card .sub { color: var(--gray); font-size: .95rem; margin-bottom: 2rem; }
+
+    .btns { display: flex; flex-direction: column; gap: .8rem; align-items: center; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: .6rem; width: 300px; padding: .9rem 2rem; color: white; border: none; border-radius: 12px; font-size: 1.05rem; font-weight: 600; cursor: pointer; transition: background .2s, transform .1s; }
+    .btn:hover { transform: translateY(-1px); }
+    .btn-dga { background: var(--blue); } .btn-dga:hover { background: var(--blue-dark); }
+    .btn-thaid { background: var(--teal); } .btn-thaid:hover { background: var(--teal-dark); }
+
+    .sep { display: flex; align-items: center; gap: .75rem; width: 300px; color: #94a3b8; font-size: .8rem; }
+    .sep::before, .sep::after { content: ''; flex: 1; height: 1px; background: #e2e8f0; }
+
+    .mock-form { display: none; margin-top: 1.5rem; text-align: left; }
+    .mock-form.show { display: block; }
+    .mock-form label { display: block; font-size: .8rem; font-weight: 600; color: #475569; margin-bottom: .25rem; }
+    .mock-form select { width: 100%; padding: .6rem .75rem; border: 1.5px solid #e2e8f0; border-radius: 8px; font-size: .9rem; margin-bottom: .8rem; }
+    .submit-btn { width: 100%; padding: .75rem; background: var(--blue); color: white; border: none; border-radius: 8px; font-size: .95rem; font-weight: 700; cursor: pointer; }
+    .submit-btn:hover { background: var(--blue-dark); }
+
+    .thaid-area { display: none; margin-top: 1.5rem; }
+    .thaid-area.show { display: block; }
+    .qr-box { border: 2px solid var(--teal); border-radius: 12px; padding: 1.5rem; max-width: 320px; margin: 0 auto; text-align: center; }
+    .qr-lbl { font-size: .85rem; color: var(--gray); margin-bottom: .5rem; }
+    .qr-box canvas { display: block; margin: .5rem auto 1rem; }
+    .qr-box .status { font-weight: 600; font-size: .9rem; }
+    .qr-box .status.pending { color: var(--orange); }
+    .qr-box .status.ok { color: var(--green); }
+    .pulse-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--orange); animation: pulse 1.4s infinite; margin-right: 6px; vertical-align: middle; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+    .approve-btn { margin-top: 1rem; padding: .7rem 1.5rem; background: var(--green); color: white; border: 2px dashed rgba(255,255,255,.5); border-radius: 8px; font-size: .9rem; font-weight: 600; cursor: pointer; }
+    .approve-btn:hover { background: #047857; }
+    .mock-note { font-size: .7rem; color: var(--gray); font-style: italic; margin-top: .3rem; }
+
+    .profile { display: none; }
+    .profile.show { display: block; }
+    .profile .head { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem; padding-bottom: 1.5rem; border-bottom: 1px solid #e2e8f0; text-align: left; }
+    .avatar { width: 56px; height: 56px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-size: 1.4rem; font-weight: 700; }
+    .av-dga { background: var(--blue); } .av-thaid { background: var(--teal); }
+    .pname { font-size: 1.25rem; font-weight: 600; }
+    .pname-th { color: var(--gray); font-size: .9rem; }
+    .pbadge { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: .65rem; font-weight: 700; text-transform: uppercase; margin-left: 6px; }
+    .pb-dga { background: #dbeafe; color: #1e40af; } .pb-thaid { background: #ccfbf1; color: #0f766e; }
+    .ial { display: inline-block; padding: 2px 10px; border-radius: 99px; font-size: .75rem; font-weight: 600; margin-top: 4px; }
+    .ial-hi { background: #dcfce7; color: #166534; } .ial-md { background: #fef9c3; color: #854d0e; }
+
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; margin-bottom: 1.5rem; }
+    .cell { background: var(--light); padding: .8rem; border-radius: 8px; text-align: left; }
+    .cell-label { font-size: .75rem; color: var(--gray); text-transform: uppercase; letter-spacing: .05em; }
+    .cell-val { font-size: .95rem; font-weight: 500; margin-top: 2px; word-break: break-all; }
+
+    .tok-toggle { background: none; border: 1px solid #cbd5e1; padding: .5rem 1rem; border-radius: 8px; cursor: pointer; font-size: .85rem; color: var(--gray); }
+    .tok-toggle:hover { background: var(--light); }
+    .tok-body { display: none; margin-top: 1rem; }
+    .tok-body.show { display: block; }
+    .tok-lbl { font-size: .8rem; font-weight: 600; color: var(--gray); margin-top: .8rem; }
+    .tok-box { background: #1e293b; color: #e2e8f0; padding: 1rem; border-radius: 8px; font-family: 'SF Mono','Fira Code',monospace; font-size: .75rem; overflow-x: auto; white-space: pre-wrap; word-break: break-all; margin-top: .5rem; max-height: 200px; overflow-y: auto; }
+
+    .logout { display: inline-block; margin-top: 1.5rem; padding: .6rem 1.5rem; color: var(--red); border: 1px solid var(--red); border-radius: 8px; cursor: pointer; font-size: .9rem; background: white; }
+    .logout:hover { background: #fef2f2; }
+
+    .info { margin-top: 1.5rem; border-radius: 8px; padding: 1rem; font-size: .8rem; }
+    .info h4 { margin-bottom: .5rem; }
+    .info ol { padding-left: 1.2rem; } .info li { margin-bottom: .2rem; }
+    .info-dga { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; }
+    .info-thaid { background: #f0fdfa; border: 1px solid #99f6e4; color: #0f766e; margin-top: .8rem; }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Thai Digital ID Demo</h1>
+  <span class="badge" id="modeLbl">GitHub Pages — Static Mock</span>
+</div>
+
+<div class="container">
+
+  <!-- LOGIN VIEW -->
+  <div id="loginView">
+    <div class="card">
+      <h2>Login with Thai Digital ID</h2>
+      <p class="sub">Demo: DGA (OIDC) + ThaID (QR / Biometric)</p>
+
+      <div class="btns">
+        <button class="btn btn-dga" onclick="showDgaForm()">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+          Login with DGA Digital ID
+        </button>
+        <div class="sep">or</div>
+        <button class="btn btn-thaid" id="thaidBtn" onclick="startThaid()">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><circle cx="17.5" cy="17.5" r="3.5"/></svg>
+          Login with ThaID
+        </button>
+      </div>
+
+      <!-- DGA mock form -->
+      <div class="mock-form" id="dgaForm">
+        <label>Select Mock User</label>
+        <select id="dgaUser">
+          <option value="demo">สมชาย ใจดี (IAL 2.3)</option>
+          <option value="admin">สมหญิง รักดี (IAL 3)</option>
+        </select>
+        <button class="submit-btn" onclick="dgaLogin()">Authorize &amp; Login</button>
+      </div>
+
+      <!-- ThaID QR area -->
+      <div class="thaid-area" id="thaidArea">
+        <div class="qr-box">
+          <div class="qr-lbl">Scan QR with ThaID App</div>
+          <canvas id="qrCanvas" width="180" height="180"></canvas>
+          <div class="status pending" id="thaidStatus"></div>
+        </div>
+        <button class="approve-btn" id="approveBtn" onclick="thaidApprove()">Approve in ThaID App</button>
+        <div class="mock-note">(Mock: simulates user approving in the ThaID mobile app)</div>
+      </div>
+    </div>
+
+    <div class="info info-dga">
+      <h4>DGA: OIDC Authorization Code Flow</h4>
+      <ol>
+        <li>Click "Login with DGA" — redirect to DGA authorize endpoint</li>
+        <li>User authenticates on DGA (mock form in demo)</li>
+        <li>DGA redirects back with authorization_code</li>
+        <li>Server exchanges code for access_token + id_token</li>
+        <li>Server verifies id_token (RS256 + JWKS)</li>
+        <li>Fetch /userinfo for claims</li>
+      </ol>
+    </div>
+    <div class="info info-thaid">
+      <h4>ThaID: QR + Polling Flow</h4>
+      <ol>
+        <li>Click "Login with ThaID" — server generates QR request</li>
+        <li>Display QR for user to scan with ThaID app</li>
+        <li>Frontend polls server every 2s for approval</li>
+        <li>User scans QR + biometric in ThaID app</li>
+        <li>Server marks request approved</li>
+        <li>Poll returns approved + session — show profile</li>
+      </ol>
+    </div>
+  </div>
+
+  <!-- PROFILE VIEW -->
+  <div class="profile" id="profileView">
+    <div class="card" style="text-align:left;">
+      <div class="head">
+        <div class="avatar av-dga" id="av">S</div>
+        <div>
+          <div><span class="pname" id="pName">-</span><span class="pbadge pb-dga" id="pBadge">DGA</span></div>
+          <div class="pname-th" id="pNameTh">-</div>
+          <span class="ial ial-md" id="pIal">IAL -</span>
+        </div>
+      </div>
+      <div class="grid" id="pGrid"></div>
+
+      <div style="border-top:1px solid #e2e8f0;padding-top:1.5rem;">
+        <button class="tok-toggle" id="tokBtn">Show Token Details</button>
+        <div class="tok-body" id="tokBody">
+          <div class="tok-lbl">ID Token (JWT)</div>
+          <div class="tok-box" id="tokJwt">-</div>
+          <div class="tok-lbl">ID Token Claims</div>
+          <div class="tok-box" id="tokClaims">-</div>
+          <div class="tok-lbl">UserInfo Response</div>
+          <div class="tok-box" id="tokUser">-</div>
+        </div>
+      </div>
+
+      <div style="text-align:center">
+        <button class="logout" onclick="doLogout()">Logout</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Mock Data ────────────────────────────────────────────
+var USERS = {
+  demo: {
+    sub: "dga-user-001", name: "Somchai Jaidee", name_th: "\u0e2a\u0e21\u0e0a\u0e32\u0e22 \u0e43\u0e08\u0e14\u0e35",
+    given_name: "Somchai", family_name: "Jaidee",
+    pid: "1-XXXX-XXXXX-XX-1", email: "somchai@example.go.th",
+    phone_number: "+66812345678", ial: "2.3"
+  },
+  admin: {
+    sub: "dga-user-002", name: "Somying Rakdee", name_th: "\u0e2a\u0e21\u0e2b\u0e0d\u0e34\u0e07 \u0e23\u0e31\u0e01\u0e14\u0e35",
+    given_name: "Somying", family_name: "Rakdee",
+    pid: "1-XXXX-XXXXX-XX-2", email: "somying@example.go.th",
+    phone_number: "+66898765432", ial: "3"
+  }
+};
+
+var THAID_USER = {
+  sub: "thaid-user-001", name_th: "\u0e2a\u0e21\u0e0a\u0e32\u0e22 \u0e43\u0e08\u0e14\u0e35", name_en: "Somchai Jaidee",
+  pid: "1-XXXX-XXXXX-XX-1", birthdate: "1990-05-15",
+  address: "\u0e01\u0e23\u0e38\u0e07\u0e40\u0e17\u0e1e\u0e21\u0e2b\u0e32\u0e19\u0e04\u0e23", gender: "male"
+};
+
+function fakeJwt(payload) {
+  var h = btoa(JSON.stringify({alg:"RS256",kid:"mock-dga-key-1"}));
+  var full = Object.assign({}, payload, {
+    iss: "https://accounts.egov.go.th",
+    aud: "demo-rp-client",
+    iat: Math.floor(Date.now()/1000),
+    exp: Math.floor(Date.now()/1000) + 3600
+  });
+  var p = btoa(JSON.stringify(full));
+  return h + "." + p + ".MOCK_SIGNATURE";
+}
+
+// ── Helpers ──────────────────────────────────────────────
+function makeCell(label, value) {
+  var d = document.createElement("div");
+  d.className = "cell";
+  var l = document.createElement("div");
+  l.className = "cell-label";
+  l.textContent = label;
+  var v = document.createElement("div");
+  v.className = "cell-val";
+  v.textContent = value || "-";
+  d.appendChild(l);
+  d.appendChild(v);
+  return d;
+}
+
+// ── DGA Flow ─────────────────────────────────────────────
+function showDgaForm() {
+  document.getElementById("dgaForm").classList.add("show");
+  document.getElementById("thaidArea").classList.remove("show");
+}
+
+function dgaLogin() {
+  var key = document.getElementById("dgaUser").value;
+  var user = USERS[key];
+  var jwt = fakeJwt({ sub: user.sub, name: user.name, email: user.email, pid: user.pid, ial: user.ial });
+  showProfile(user, "dga", jwt);
+}
+
+// ── ThaID Flow ───────────────────────────────────────────
+function startThaid() {
+  document.getElementById("dgaForm").classList.remove("show");
+  document.getElementById("thaidArea").classList.add("show");
+  document.getElementById("thaidBtn").disabled = true;
+  document.getElementById("thaidBtn").style.opacity = ".6";
+
+  var st = document.getElementById("thaidStatus");
+  st.textContent = "";
+  var dot = document.createElement("span");
+  dot.className = "pulse-dot";
+  st.appendChild(dot);
+  st.appendChild(document.createTextNode("Waiting for approval\u2026"));
+  st.className = "status pending";
+
+  drawQR();
+}
+
+function drawQR() {
+  var c = document.getElementById("qrCanvas");
+  var ctx = c.getContext("2d");
+  var s = 6;
+  ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height);
+  ctx.fillStyle = "#0d9488";
+  // Finder patterns
+  var corners = [[1,1],[1,21],[21,1]];
+  for (var ci = 0; ci < corners.length; ci++) {
+    var r = corners[ci][0], col = corners[ci][1];
+    for (var y = 0; y < 7; y++) {
+      for (var x = 0; x < 7; x++) {
+        if (y === 0 || y === 6 || x === 0 || x === 6 || (y >= 2 && y <= 4 && x >= 2 && x <= 4)) {
+          ctx.fillRect((col + x) * s, (r + y) * s, s, s);
+        }
+      }
+    }
+  }
+  // Pseudo-random data fill
+  var seed = 42;
+  for (var y = 0; y < 29; y++) {
+    for (var x = 0; x < 29; x++) {
+      var inFinder = (x < 9 && y < 9) || (x < 9 && y > 19) || (x > 19 && y < 9);
+      seed = (seed * 16807) % 2147483647;
+      if (!inFinder && (seed % 3) === 0) {
+        ctx.fillRect(x * s + 3, y * s + 3, s, s);
+      }
+    }
+  }
+  ctx.fillStyle = "#0f766e";
+  ctx.font = "bold 9px sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("thaid://auth?req=mock_" + Date.now().toString(36), c.width / 2, c.height - 4);
+}
+
+function thaidApprove() {
+  var btn = document.getElementById("approveBtn");
+  btn.textContent = "Approving\u2026";
+  btn.disabled = true;
+  setTimeout(function() {
+    var st = document.getElementById("thaidStatus");
+    st.textContent = "\u2705 Approved!";
+    st.className = "status ok";
+    btn.style.display = "none";
+    setTimeout(function() { showProfile(THAID_USER, "thaid", null); }, 600);
+  }, 1200);
+}
+
+// ── Profile ──────────────────────────────────────────────
+function showProfile(user, provider, jwt) {
+  document.getElementById("loginView").style.display = "none";
+  var pv = document.getElementById("profileView");
+  pv.classList.add("show");
+
+  var isThaid = provider === "thaid";
+  document.getElementById("modeLbl").textContent = isThaid ? "Provider: ThaID" : "Provider: DGA (mock)";
+
+  var av = document.getElementById("av");
+  av.textContent = (user.given_name || user.name_en || user.name_th || "U")[0];
+  av.className = "avatar " + (isThaid ? "av-thaid" : "av-dga");
+
+  var displayName = user.name || user.name_en || user.name_th || "-";
+  document.getElementById("pName").textContent = displayName;
+  document.getElementById("pNameTh").textContent = user.name_th || "";
+
+  var b = document.getElementById("pBadge");
+  b.textContent = isThaid ? "ThaID" : "DGA";
+  b.className = "pbadge " + (isThaid ? "pb-thaid" : "pb-dga");
+
+  var ial = document.getElementById("pIal");
+  if (user.ial) {
+    ial.textContent = "IAL " + user.ial;
+    ial.className = "ial " + (parseFloat(user.ial) >= 3 ? "ial-hi" : "ial-md");
+    ial.style.display = "";
+  } else if (isThaid) {
+    ial.textContent = "Biometric Verified";
+    ial.className = "ial ial-hi";
+    ial.style.display = "";
+  } else {
+    ial.style.display = "none";
+  }
+
+  var g = document.getElementById("pGrid");
+  g.textContent = "";
+  g.appendChild(makeCell("Subject (sub)", user.sub));
+  if (user.email) g.appendChild(makeCell("Email", user.email));
+  g.appendChild(makeCell("PID", user.pid));
+  if (user.phone_number) g.appendChild(makeCell("Phone", user.phone_number));
+  if (user.birthdate) g.appendChild(makeCell("Birthdate", user.birthdate));
+  if (user.address) g.appendChild(makeCell("Address", user.address));
+  if (user.gender) g.appendChild(makeCell("Gender", user.gender));
+
+  document.getElementById("tokJwt").textContent = jwt || "(ThaID flow \u2014 no JWT id_token)";
+  if (jwt) {
+    try {
+      var claims = JSON.parse(atob(jwt.split(".")[1]));
+      document.getElementById("tokClaims").textContent = JSON.stringify(claims, null, 2);
+    } catch(e) {
+      document.getElementById("tokClaims").textContent = "-";
+    }
+  } else {
+    document.getElementById("tokClaims").textContent = "(N/A for ThaID)";
+  }
+  document.getElementById("tokUser").textContent = JSON.stringify(user, null, 2);
+}
+
+function doLogout() {
+  document.getElementById("profileView").classList.remove("show");
+  document.getElementById("loginView").style.display = "";
+  document.getElementById("dgaForm").classList.remove("show");
+  document.getElementById("thaidArea").classList.remove("show");
+  document.getElementById("thaidBtn").disabled = false;
+  document.getElementById("thaidBtn").style.opacity = "1";
+  document.getElementById("approveBtn").style.display = "";
+  document.getElementById("approveBtn").disabled = false;
+  document.getElementById("approveBtn").textContent = "Approve in ThaID App";
+  document.getElementById("modeLbl").textContent = "GitHub Pages \u2014 Static Mock";
+}
+
+document.getElementById("tokBtn").addEventListener("click", function() {
+  var b = document.getElementById("tokBody");
+  b.classList.toggle("show");
+  this.textContent = b.classList.contains("show") ? "Hide Token Details" : "Show Token Details";
+});
+</script>
+</body>
+</html>

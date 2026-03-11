@@ -1,0 +1,16 @@
+{
+  "name": "thai-digital-id-demo",
+  "version": "0.1.0",
+  "description": "Thai Digital ID (DGA) OIDC Demo Login — mock + real mode",
+  "scripts": {
+    "dev": "bun run --watch server.ts",
+    "start": "bun run server.ts"
+  },
+  "dependencies": {
+    "hono": "^4.7.0",
+    "jose": "^6.0.0"
+  },
+  "devDependencies": {
+    "bun-types": "latest"
+  }
+}
